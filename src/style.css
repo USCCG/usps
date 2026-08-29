@@ -1,0 +1,104 @@
+body {
+  margin: 0;
+  font:
+    16px/1.4 system-ui,
+    sans-serif;
+}
+
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 1rem;
+}
+
+fieldset {
+  margin: 1rem 0;
+}
+
+input,
+textarea,
+select,
+button {
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.field > input,
+.field > textarea {
+  width: 100%;
+}
+
+.form-grid,
+.credential-grid,
+.imb-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.imb-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.parser-row,
+.address-last-row,
+.proxy-row,
+.tracking-row {
+  display: grid;
+  align-items: end;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.parser-row {
+  grid-template-columns: minmax(0, 1fr) 10rem auto;
+}
+
+.address-last-row {
+  grid-template-columns: minmax(0, 1fr) 5rem 14rem;
+}
+
+.proxy-row,
+.tracking-row {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.tracking-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.inline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+pre {
+  overflow: auto;
+}
+
+@media (max-width: 700px) {
+  .form-grid,
+  .credential-grid,
+  .imb-grid,
+  .parser-row,
+  .address-last-row,
+  .proxy-row,
+  .tracking-row {
+    grid-template-columns: 1fr;
+  }
+}
