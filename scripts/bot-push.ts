@@ -3,8 +3,6 @@ import { readFileSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
 const APP_ID = process.env.GITHUB_APP_ID?.trim() || "4763047";
-const OWNER = process.env.GITHUB_OWNER?.trim() || "USCCG";
-const REPOSITORY = process.env.GITHUB_REPOSITORY?.trim() || "usps-envelope-tracker-local";
 const PRIVATE_KEY_PATH = process.env.GITHUB_APP_PRIVATE_KEY_PATH?.trim() || ".secret";
 const API_VERSION = "2022-11-28";
 
@@ -13,6 +11,10 @@ type Installation = { id?: number; account?: { login?: string } };
 type InstallationToken = { token?: string; expires_at?: string };
 
 async function main(): Promise<void> {
+  const setupOnly = process.argv.includes("--setup-only");
+  const pushArguments = process.argv.slice(2).filter((argument) => argument !== "--setup-only");
+  const { owner, repository } = resolveRepository();
+
   assertSecretFile();
   const privateKey = readFileSync(PRIVATE_KEY_PATH, "utf8");
   const jwt = createAppJwt(privateKey);
@@ -21,10 +23,10 @@ async function main(): Promise<void> {
 
   const installations = await githubApi<Installation[]>("/app/installations", jwt);
   const installation = installations.find(
-    (candidate) => candidate.account?.login?.toLowerCase() === OWNER.toLowerCase(),
+    (candidate) => candidate.account?.login?.toLowerCase() === owner.toLowerCase(),
   );
   if (!installation?.id) {
-    throw new Error(`Install ${app.slug} on the ${OWNER} organization before running this command.`);
+    throw new Error(`Install ${app.slug} on the ${owner} account before running this command.`);
   }
 
   const installationToken = await githubApi<InstallationToken>(
@@ -32,7 +34,7 @@ async function main(): Promise<void> {
     jwt,
     {
       method: "POST",
-      body: JSON.stringify({ repositories: [REPOSITORY] }),
+      body: JSON.stringify({ repositories: [repository] }),
     },
   );
   if (!installationToken.token) throw new Error("GitHub did not return an installation token.");
@@ -41,21 +43,44 @@ async function main(): Promise<void> {
   console.log("The local commit identity was left unchanged.");
   console.log("The pre-push guard is enabled for this repository.");
 
-  if (process.argv.includes("--setup-only")) return;
+  if (setupOnly) return;
 
   const branch = gitOutput(["branch", "--show-current"]);
   if (!branch) throw new Error("Detached HEAD is not supported.");
 
   const basicAuth = Buffer.from(`x-access-token:${installationToken.token}`).toString("base64");
-  const remote = `https://github.com/${OWNER}/${REPOSITORY}.git`;
-  git(["push", remote, `${branch}:${branch}`], {
+  const remote = `https://github.com/${owner}/${repository}.git`;
+  git(["push", ...pushArguments, remote, `${branch}:${branch}`], {
     GIT_CONFIG_COUNT: "1",
     GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
     GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${basicAuth}`,
     GIT_TERMINAL_PROMPT: "0",
-    USPS_BOT_PUSH_AUTHORIZED: "1",
+    GITHUB_APP_PUSH_AUTHORIZED: "1",
   });
   console.log(`Pushed ${branch} as ${app.slug}[bot].`);
+}
+
+function resolveRepository(): { owner: string; repository: string } {
+  const configuredRepository = process.env.GITHUB_REPOSITORY?.trim();
+  if (configuredRepository?.includes("/")) {
+    const [owner, repository, ...extra] = configuredRepository.split("/");
+    if (owner && repository && extra.length === 0) return { owner, repository };
+    throw new Error("GITHUB_REPOSITORY must use the owner/repository format.");
+  }
+
+  const origin = gitOutput(["remote", "get-url", "origin"])
+    .replace(/[?#].*$/, "")
+    .replace(/\/$/, "")
+    .replace(/\.git$/, "");
+  const match = origin.match(/github\.com[/:]([^/]+)\/([^/]+)$/i);
+  if (!match) {
+    throw new Error("Could not infer owner/repository from the origin GitHub URL.");
+  }
+
+  return {
+    owner: process.env.GITHUB_OWNER?.trim() || match[1],
+    repository: configuredRepository || match[2],
+  };
 }
 
 function assertSecretFile(): void {
@@ -89,7 +114,7 @@ async function githubApi<T>(path: string, token: string, init: RequestInit = {})
       Accept: "application/vnd.github+json",
       Authorization: `Bearer ${token}`,
       "X-GitHub-Api-Version": API_VERSION,
-      "User-Agent": `${OWNER}-${REPOSITORY}-bot-push`,
+      "User-Agent": "github-app-bot-push",
       ...(init.body ? { "Content-Type": "application/json" } : {}),
     },
   });

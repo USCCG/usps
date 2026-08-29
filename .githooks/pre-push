@@ -1,6 +1,6 @@
 #!/bin/sh
 
-if [ "$USPS_BOT_PUSH_AUTHORIZED" = "1" ]; then
+if [ "$GITHUB_APP_PUSH_AUTHORIZED" = "1" ]; then
   exit 0
 fi
 
