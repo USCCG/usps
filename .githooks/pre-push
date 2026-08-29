@@ -1,0 +1,17 @@
+#!/bin/sh
+
+if [ "$USPS_BOT_PUSH_AUTHORIZED" = "1" ]; then
+  exit 0
+fi
+
+cat >&2 <<'EOF'
+Push blocked: this repository must be pushed as the GitHub App bot.
+
+Use:
+  bun run bot:push
+
+The pre-push hook cannot replace credentials because Git authenticates before
+running it. bot:push supplies the short-lived App token and then authorizes
+this hook for that single push.
+EOF
+exit 1

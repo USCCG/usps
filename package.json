@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "format": "prettier . --write",
+    "bot:setup": "bun scripts/bot-push.ts --setup-only",
+    "bot:push": "bun scripts/bot-push.ts",
     "proxy": "bun src/lib/proxy.ts",
     "iv-proxy": "bun src/lib/ivProxy.ts",
     "preview": "vite preview"

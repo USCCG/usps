@@ -22,7 +22,7 @@ const PAPER_SIZES: Record<PaperSize, { title: string; width: number; height: num
 };
 
 export function openEnvelopePrintPage(data: EnvelopeData): void {
-  const fontUrl = new URL("/USPSIMBStandard.ttf", window.location.href).toString();
+  const fontUrl = new URL(`${import.meta.env.BASE_URL}USPSIMBStandard.ttf`, window.location.origin).toString();
   const html = renderEnvelopeHtml(data, fontUrl);
   const win = window.open("", "_blank", "noopener,noreferrer");
   if (!win || !win.document) {
